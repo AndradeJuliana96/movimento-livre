@@ -629,6 +629,70 @@
       ],
       "id": "686e34b4-ede2-45c7-97ab-6c800a9a8669",
       "name": "Responder pedido"
+    },
+    {
+      "parameters": {
+        "content": "## 1. Entrada e padronização\nRecebe o formulário da página, limpa nome, e-mail e WhatsApp e converte a dor em número.",
+        "height": 840,
+        "width": 420,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        -32
+      ],
+      "id": "85f48e8b-0748-4cb2-af03-9c903431cfb9",
+      "name": "Nota entrada"
+    },
+    {
+      "parameters": {
+        "content": "## 2. Validações\nRecusa nome vazio, e-mail ou WhatsApp inválido, dor fora de 0 a 10, falta de consentimento e robô (campo isca).\nTambém recusa o mesmo WhatsApp duas vezes no mesmo dia.",
+        "height": 840,
+        "width": 1100,
+        "color": 3
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        464,
+        0
+      ],
+      "id": "c2489ff0-0925-4bed-8ad5-2bb5f2044897",
+      "name": "Nota validações"
+    },
+    {
+      "parameters": {
+        "content": "## 3. Prioridade\n**Urgente:** pós-cirúrgico ou dor 7 a 10\n**Prioritário:** dor 4 a 6\n**Rotina:** dor 0 a 3",
+        "height": 840,
+        "width": 420,
+        "color": 6
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1648,
+        0
+      ],
+      "id": "56225a24-97c1-40ab-ba3d-4e20709f03f9",
+      "name": "Nota prioridade"
+    },
+    {
+      "parameters": {
+        "content": "## 4. Saídas\nAvisa a recepção no Telegram só quando é urgente, registra o pedido na tabela e responde à página.",
+        "height": 840,
+        "width": 420,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        2080,
+        0
+      ],
+      "id": "0a21f652-51b5-4e1f-9c35-74285f4d354d",
+      "name": "Nota saídas"
     }
   ],
   "pinData": {},
@@ -799,12 +863,12 @@
       ]
     }
   },
-  "active": false,
+  "active": true,
   "settings": {
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "3f211add-fccd-427b-be12-4572b3cdc4ad",
+  "versionId": "16c11167-42ba-4e97-b23e-2b1ba370c25e",
   "meta": {
     "instanceId": "75d1d33aa4523b04fee548bfb46d4544f5de61424dbc49e2b91796dfe39271e5"
   },
