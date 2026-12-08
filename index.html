@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avaliação fisioterapêutica gratuita | Clínica Movimento Livre</title>
+<style>
+  :root { --verde:#0f766e; --claro:#ecfdf5; --texto:#10302d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:system-ui,Segoe UI,Arial,sans-serif; color:var(--texto); background:var(--claro); }
+  header { background:var(--verde); color:#fff; padding:40px 20px; text-align:center; }
+  header h1 { margin:0 0 8px; font-size:1.9rem; }
+  header p { margin:0; opacity:.9; }
+  main { max-width:560px; margin:-24px auto 40px; padding:0 16px; }
+  form { background:#fff; border-radius:14px; padding:24px; box-shadow:0 6px 24px rgba(0,0,0,.08); }
+  label { display:block; font-weight:600; margin:14px 0 4px; }
+  input, select { width:100%; padding:10px; border:1px solid #b6c9c6; border-radius:8px; font-size:1rem; }
+  .check { display:flex; gap:10px; align-items:flex-start; margin-top:18px; font-weight:400; }
+  .check input { width:auto; margin-top:4px; }
+  .isca { position:absolute; left:-9999px; }
+  button { margin-top:20px; width:100%; padding:13px; background:var(--verde); color:#fff; border:0; border-radius:8px; font-size:1.05rem; cursor:pointer; }
+  button:disabled { opacity:.6; cursor:wait; }
+  #resultado { margin-top:18px; padding:14px; border-radius:8px; display:none; }
+  #resultado.ok { display:block; background:#d1fae5; border:1px solid #34d399; }
+  #resultado.urgente { background:#fee2e2; border-color:#f87171; }
+  #resultado.erro { display:block; background:#fef3c7; border:1px solid #fbbf24; }
+  #resultado ul { margin:6px 0 0; padding-left:20px; }
+  small { color:#4b635f; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Avaliação fisioterapêutica gratuita</h1>
+  <p>Clínica Movimento Livre · Joinville · unidades Centro e América</p>
+</header>
+<main>
+  <form id="form" novalidate>
+    <label for="nome">Nome completo</label>
+    <input id="nome" name="nome" autocomplete="name" placeholder="Juliana Andrade">
+
+    <label for="whatsapp">WhatsApp (com DDD)</label>
+    <input id="whatsapp" name="whatsapp" inputmode="tel" placeholder="(47) 99999-9999">
+
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" placeholder="juliana@email.com">
+
+    <label for="unidade">Unidade</label>
+    <select id="unidade" name="unidade">
+      <option value="">Selecione</option>
+      <option value="centro">Centro</option>
+      <option value="america">América</option>
+    </select>
+
+    <label for="queixa">Queixa principal</label>
+    <select id="queixa" name="queixa">
+      <option value="">Selecione</option>  
+      <option value="coluna">Coluna</option>
+      <option value="joelho">Joelho</option>
+      <option value="ombro">Ombro</option>
+      <option value="pos_cirurgico">Pós-cirúrgico</option>
+      <option value="outro">Outro</option>
+    </select>
+
+    <label for="dor">Nível de dor (0 = sem dor, 10 = pior dor)</label>
+    <input id="dor" name="dor" type="text" inputmode="numeric" placeholder="0 a 10">
+
+    <label for="periodo">Melhor período para o contato</label>
+    <select id="periodo" name="periodo">
+      <option value="">Selecione</option>  
+      <option value="manha">Manhã</option>
+      <option value="tarde">Tarde</option>
+      <option value="noite">Noite</option>
+    </select>
+
+    <div class="isca" aria-hidden="true">
+      <label for="website">Não preencha este campo</label>
+      <input id="website" name="website" tabindex="-1" autocomplete="off">
+    </div>
+
+    <label class="check" for="consentimento">
+      <input id="consentimento" name="consentimento" type="checkbox" value="sim">
+      <span>Autorizo a clínica a usar meus dados, inclusive de saúde (queixa e dor), apenas para entrar em contato sobre a avaliação, conforme a LGPD. <small>Obrigatório.</small></span>
+    </label>
+
+    <button id="enviar" type="submit">Quero minha avaliação gratuita</button>
+    <div id="resultado" role="status" aria-live="polite"></div>
+  </form>
+</main>
+
+<script>
+  
+  const WEBHOOK_URL = 'http://localhost:5678/webhook-test/movimento-livre';
+
+  const form = document.getElementById('form');
+  const resultado = document.getElementById('resultado');
+  const botao = document.getElementById('enviar');
+  const whatsapp = document.getElementById('whatsapp');
+    whatsapp.addEventListener('input', () => {
+      const n = whatsapp.value.replace(/\D/g, '').slice(0, 11);
+      let texto = n;
+      if (n.length > 2) texto = `(${n.slice(0, 2)}) ${n.slice(2)}`;
+      if (n.length > 7) texto = `(${n.slice(0, 2)}) ${n.slice(2, 7)}-${n.slice(7)}`;
+      whatsapp.value = texto;
+    });
+  function mostrar(classe, html) {
+    resultado.className = classe;
+    resultado.innerHTML = html;
+  }
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!form.consentimento.checked) {                                                                                                                        
+      mostrar('erro', 'Marque a autorização para enviar o pedido.');                                                                                        
+      return;                                                                                                                                               
+    }    
+    const dados = Object.fromEntries(new FormData(form));
+    dados.consentimento = form.consentimento.checked ? 'sim' : 'nao';
+    botao.disabled = true;
+    mostrar('', '');
+    try {
+      const resp = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dados)
+      });
+      const json = await resp.json().catch(() => ({}));
+      if (resp.ok && json.ok) {
+        mostrar('ok ' + json.prioridade, '<strong>' + esc(json.mensagem) + '</strong>');
+        form.reset();
+      } else {
+        const erros = json.erros || ['Não foi possível enviar agora. Tente novamente.'];
+        mostrar('erro', '<strong>Confira o formulário:</strong><ul>' + erros.map((m) => '<li>' + esc(m) + '</li>').join('') + '</ul>');
+      }
+    } catch (err) {
+      mostrar('erro', 'Não conseguimos falar com o servidor. Tente novamente em instantes.');
+    } finally {
+      botao.disabled = false;
+    }
+  });
+</script>
+</body>
+</html>

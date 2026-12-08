@@ -1,0 +1,814 @@
+{
+  "name": "Movimento Livre - Pedidos de avaliação",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "movimento-livre",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        400
+      ],
+      "id": "efb27ede-689d-4b48-8c19-fbd37725d4e5",
+      "name": "Receber pedido da página",
+      "webhookId": "15f14db3-c0b8-48c3-8169-4e1dbe8abcab"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f623ee8b-f7df-476f-ab2a-375cc02492ea",
+              "name": "nome",
+              "type": "string",
+              "value": "={{ ($json.body.nome || '').trim().toLowerCase().split(/\\s+/).map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') }}"
+            },
+            {
+              "id": "0a47998a-79e5-4ca1-990e-f092f4358881",
+              "name": "email",
+              "type": "string",
+              "value": "={{ ($json.body.email || '').trim().toLowerCase() }}"
+            },
+            {
+              "id": "764d90d4-bfd0-4185-906e-8b2261678054",
+              "name": "whatsapp",
+              "type": "string",
+              "value": "={{ ($json.body.whatsapp || '').replace(/\\D/g, '') }}"
+            },
+            {
+              "id": "10a1c5fd-37e7-41aa-b49a-6bdec36366f9",
+              "name": "dor",
+              "type": "number",
+              "value": "={{ /^\\d+$/.test(String($json.body.dor).trim()) ? Number($json.body.dor) : -1 }}"
+            },
+            {
+              "id": "f6dd4211-1678-46e9-9128-e3d2bdb5aa81",
+              "name": "unidade",
+              "type": "string",
+              "value": "={{ $json.body.unidade }}"
+            },
+            {
+              "id": "aaa9cf6d-c1e2-464a-aeca-f150afd10db1",
+              "name": "queixa",
+              "type": "string",
+              "value": "={{ $json.body.queixa }}"
+            },
+            {
+              "id": "03e84e81-3122-4617-b4d2-9e0b4ae870da",
+              "name": "periodo",
+              "type": "string",
+              "value": "={{ $json.body.periodo }}"
+            },
+            {
+              "id": "ccce964f-f759-4949-8617-d4a96cdea27e",
+              "name": "consentimento",
+              "type": "string",
+              "value": "={{ $json.body.consentimento }}"
+            },
+            {
+              "id": "d4d3dc93-1f93-4737-bc37-123b6fc94c92",
+              "name": "website",
+              "type": "string",
+              "value": "={{ $json.body.website }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        224,
+        400
+      ],
+      "id": "3c9eada4-3045-4703-8450-d1962dd515d7",
+      "name": "Padronizar dados"
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nconst erros = [];\n\nif (!d.nome) erros.push('Informe o seu nome.');\nif (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(d.email)) erros.push('Informe um e-mail válido.');\nif (d.whatsapp.length < 10) erros.push('Informe o WhatsApp com DDD.');\nif (d.dor < 0 || d.dor > 10) erros.push('A dor precisa ser um número de 0 a 10.');\nif (d.consentimento !== 'sim') erros.push('Não é possível enviar sem a sua autorização.');\nif (d.website) erros.push('Envio não aceito.');\n\nreturn [{ json: { ...d, erros } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        400
+      ],
+      "id": "9b7051db-4edb-40af-b907-3d7d84591a6e",
+      "name": "Validar pedido"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "9af91e2e-e250-4b52-8cad-551f8a549b1d",
+              "leftValue": "={{ $json.erros.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        672,
+        400
+      ],
+      "id": "2985b181-d87c-43ca-a45f-e77622172697",
+      "name": "Pedido tem erro?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, erros: $json.erros } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        896,
+        304
+      ],
+      "id": "b75776bb-e568-4c41-83b9-d62e5a1031f9",
+      "name": "Responder erro"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "a22aefcf-55a3-438b-800c-6a301e418b24",
+                    "leftValue": "={{ $json.queixa }}",
+                    "rightValue": "pos_cirurgico",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "6f4869d3-205c-41a5-bddc-62b7e06cfa67",
+                    "leftValue": "={{ $json.dor }}",
+                    "rightValue": 7,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "or"
+              },
+              "renameOutput": true,
+              "outputKey": "urgente"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "8b5d5331-0ad5-4233-8a09-d69733c79784",
+                    "leftValue": "={{ $json.dor }}",
+                    "rightValue": 4,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "prioritário"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "92720eb8-eb18-4f7e-a401-af7e6641b6da",
+                    "leftValue": "={{ $json.dor }}",
+                    "rightValue": 0,
+                    "operator": {
+                      "type": "number",
+                      "operation": "gte"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "rotina"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1568,
+        368
+      ],
+      "id": "63f88373-50c2-40a4-b0ef-bfaefe04cfae",
+      "name": "Classificar prioridade"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0f4cba38-6a8b-428b-b24f-539527d331cf",
+              "name": "prioridade",
+              "type": "string",
+              "value": "urgente"
+            },
+            {
+              "id": "3f027e47-ecb1-4501-886d-5e469eea51ac",
+              "name": "mensagem",
+              "type": "string",
+              "value": "=Recebemos seu pedido, {{ $json.nome }}! A clínica liga para você hoje."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        144
+      ],
+      "id": "52c6b150-551c-42d9-a451-86b4cdd0e2a3",
+      "name": "Marcar urgente"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0cf0f862-7255-49b5-b534-de4774731a91",
+              "name": "prioridade",
+              "type": "string",
+              "value": "prioritario"
+            },
+            {
+              "id": "370e51c5-7b57-49b3-89aa-ee4e92a56e05",
+              "name": "mensagem",
+              "type": "string",
+              "value": "=Recebemos seu pedido, {{ $json.nome }}! Retornamos em até 1 dia útil."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        384
+      ],
+      "id": "9ab248bd-8dac-4b0c-89eb-3a449f5a06b0",
+      "name": "Marcar prioritário"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9daa1e84-8019-48b8-883b-8ca473a2f916",
+              "name": "prioridade",
+              "type": "string",
+              "value": "rotina"
+            },
+            {
+              "id": "01ecdf51-c2f3-41f4-b3a2-c109438dee62",
+              "name": "mensagem",
+              "type": "string",
+              "value": "=Recebemos seu pedido, {{ $json.nome }}! Retornamos em até 3 dias úteis."
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1792,
+        576
+      ],
+      "id": "8d1650f9-21f4-4c24-a243-b283024198c9",
+      "name": "Marcar rotina"
+    },
+    {
+      "parameters": {
+        "chatId": "SEU_CHAT_ID",
+        "text": "=🚨 Pedido URGENTE\nNome: {{ $json.nome }}\nWhatsApp: {{ $json.whatsapp }}\nUnidade: {{ $json.unidade }}\nQueixa: {{ $json.queixa }}\nDor: {{ $json.dor }}\nPeríodo: {{ $json.periodo }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "HTML"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2016,
+        96
+      ],
+      "id": "eb3b63fb-ed64-4684-a900-3faa6b83a20a",
+      "name": "Avisar recepção no Telegram",
+      "webhookId": "891e6d63-cbf6-44ec-a467-2ac49bc33546",
+      "credentials": {
+        "telegramApi": {
+          "id": "SPraFUebIvX88HqN",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TNBOK1CCAmnu8P8l"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "whatsapp",
+              "keyValue": "={{ $json.whatsapp }}"
+            },
+            {
+              "keyName": "data",
+              "keyValue": "={{ $now.setZone('America/Sao_Paulo').toFormat('yyyy-MM-dd') }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        896,
+        496
+      ],
+      "id": "c121f7c8-d40a-4da9-9e2a-39fe76ec5041",
+      "name": "Buscar pedido de hoje",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const pedido = $('Validar pedido').first().json;\nconst repetido = $input.all().some(item => item.json.id);\nconst erros = repetido ? ['Pedido repetido: já recebemos um pedido com este WhatsApp hoje.'] : [];\n\nreturn [{ json: { ...pedido, erros } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        496
+      ],
+      "id": "18c29c69-df8c-44ab-8cf2-d8e07a017ec5",
+      "name": "Conferir repetição"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b5ddcab8-2915-4fe1-9510-82f7ddf82c66",
+              "leftValue": "={{ $json.erros.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1344,
+        496
+      ],
+      "id": "3a0f7f00-a228-41cf-807e-eafa6ea4797c",
+      "name": "Pedido repetido?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: false, erros: $json.erros } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1568,
+        592
+      ],
+      "id": "6c512e09-f2e3-4b0e-beaa-1b0a455cbff6",
+      "name": "Responder repetido"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "TNBOK1CCAmnu8P8l"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "nome": "={{ $json.nome }}",
+            "whatsapp": "={{ $json.whatsapp }}",
+            "email": "={{ $json.email }}",
+            "unidade": "={{ $json.unidade }}",
+            "queixa": "={{ $json.queixa }}",
+            "dor": "={{ String($json.dor) }}",
+            "periodo": "={{ $json.periodo }}",
+            "consentimento": "={{ $json.consentimento }}",
+            "prioridade": "={{ $json.prioridade }}",
+            "lista": "={{ ({ urgente: 'hoje', prioritario: 'dia seguinte', rotina: 'semana' })[$json.prioridade] }}",
+            "data": "={{ $now.setZone('America/Sao_Paulo').toFormat('yyyy-MM-dd') }}",
+            "mensagem": "={{ $json.mensagem }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "nome",
+              "displayName": "nome",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "whatsapp",
+              "displayName": "whatsapp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "unidade",
+              "displayName": "unidade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "queixa",
+              "displayName": "queixa",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "dor",
+              "displayName": "dor",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "periodo",
+              "displayName": "periodo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "consentimento",
+              "displayName": "consentimento",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "prioridade",
+              "displayName": "prioridade",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "lista",
+              "displayName": "lista",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "data",
+              "displayName": "data",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "mensagem",
+              "displayName": "mensagem",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1,
+      "position": [
+        2016,
+        384
+      ],
+      "id": "589da0f8-d513-4c86-a860-e7d5e1aae890",
+      "name": "Registrar pedido"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { ok: true, prioridade: $json.prioridade, mensagem: $json.mensagem } }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2240,
+        384
+      ],
+      "id": "686e34b4-ede2-45c7-97ab-6c800a9a8669",
+      "name": "Responder pedido"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receber pedido da página": {
+      "main": [
+        [
+          {
+            "node": "Padronizar dados",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Padronizar dados": {
+      "main": [
+        [
+          {
+            "node": "Validar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar pedido": {
+      "main": [
+        [
+          {
+            "node": "Pedido tem erro?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedido tem erro?": {
+      "main": [
+        [
+          {
+            "node": "Responder erro",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Buscar pedido de hoje",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classificar prioridade": {
+      "main": [
+        [
+          {
+            "node": "Marcar urgente",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar prioritário",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Marcar rotina",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar urgente": {
+      "main": [
+        [
+          {
+            "node": "Avisar recepção no Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Registrar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar prioritário": {
+      "main": [
+        [
+          {
+            "node": "Registrar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar rotina": {
+      "main": [
+        [
+          {
+            "node": "Registrar pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar pedido de hoje": {
+      "main": [
+        [
+          {
+            "node": "Conferir repetição",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Conferir repetição": {
+      "main": [
+        [
+          {
+            "node": "Pedido repetido?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pedido repetido?": {
+      "main": [
+        [
+          {
+            "node": "Responder repetido",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Classificar prioridade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar pedido": {
+      "main": [
+        [
+          {
+            "node": "Responder pedido",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "3f211add-fccd-427b-be12-4572b3cdc4ad",
+  "meta": {
+    "instanceId": "75d1d33aa4523b04fee548bfb46d4544f5de61424dbc49e2b91796dfe39271e5"
+  },
+  "nodeGroups": [],
+  "id": "ntOPen21lCN7So47",
+  "tags": []
+}
