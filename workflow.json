@@ -1,5 +1,6 @@
 {
   "name": "Movimento Livre - Pedidos de avaliação",
+  "description": "Recebe os pedidos da página, padroniza, valida, classifica a prioridade, registra na tabela e avisa a recepção no Telegram quando for urgente.",
   "nodes": [
     {
       "parameters": {
@@ -341,7 +342,7 @@
     {
       "parameters": {
         "chatId": "SEU_CHAT_ID",
-        "text": "=🚨 Pedido URGENTE\nNome: {{ $json.nome }}\nWhatsApp: {{ $json.whatsapp }}\nUnidade: {{ $json.unidade }}\nQueixa: {{ $json.queixa }}\nDor: {{ $json.dor }}\nPeríodo: {{ $json.periodo }}",
+        "text": "=🚨 Pedido URGENTE\nNome: {{ $json.nome }}\nWhatsApp: {{ $json.whatsapp }}\nUnidade: {{ ({ centro: 'Centro', america: 'América' })[$json.unidade] || $json.unidade }}\nQueixa: {{ ({ coluna: 'Coluna', joelho: 'Joelho', ombro: 'Ombro', pos_cirurgico: 'Pós-cirúrgico', outro: 'Outro' })[$json.queixa] || $json.queixa }}\nDor: {{ $json.dor }}\nPeríodo: {{ ({ manha: 'Manhã', tarde: 'Tarde', noite: 'Noite' })[$json.periodo] || $json.periodo }}",
         "additionalFields": {
           "appendAttribution": false,
           "parse_mode": "HTML"
